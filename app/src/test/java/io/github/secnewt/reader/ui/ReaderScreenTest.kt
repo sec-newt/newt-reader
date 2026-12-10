@@ -84,6 +84,11 @@ class ReaderScreenTest {
         composeRule.onNodeWithText("visual perception", substring = true).assertIsDisplayed()
     }
 
+    /** Black ICE: the colors Newt Home shares with `ice on`. */
+    @Test fun ice() = composeRule.newtScreenshot("reader-ice", dark = true, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }) { Screen() }
+
+    @Test fun iceLargeText() = composeRule.newtScreenshot("reader-ice-200pct", dark = true, fontScale = 2f, theme = { d, c -> io.github.secnewt.ui.NewtTheme(darkTheme = d, palette = io.github.secnewt.ui.NewtPalette.BLACK_ICE, content = c) }) { Screen() }
+
     @Test fun light() = composeRule.newtScreenshot("reader-light", dark = false) { Screen() }
 
     @Test fun largeText() = composeRule.newtScreenshot("reader-200pct", dark = true, fontScale = 2f) { Screen() }

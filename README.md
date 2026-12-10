@@ -16,6 +16,9 @@ follows the [house style](NEWT_STYLE.md).
 - Scroll to the end and Reader loads more from the app by itself.
 - Open it with the two-finger swipe, the **Read screen** Quick Settings tile, or an
   optional floating button.
+- **Black ICE colors:** follows Newt Home. Type `ice on` at Newt Home's prompt and this app
+  uses the same neon cyan-on-black colors in dark mode; `ice off` goes back to Tokyo Night.
+  Light mode stays as it is.
 
 ## Privacy
 

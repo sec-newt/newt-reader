@@ -1,13 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions, and no internet access. The accessibility service and tile are bound by the system; they need no <uses-permission>. -->
+    <!-- No Android permissions, and no internet access. The one permission below is Newt Home's own. The accessibility service and tile are bound by the system; they need no <uses-permission>. -->
 
     <!-- Read aloud: lets Reader see the text-to-speech engines installed on the phone (needed since Android 11). Not a permission. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+    </queries>
+
+    <!-- Follows Newt Home's colors (Tokyo Night or Black ICE). Newt Home grants this only to apps
+         signed with the Newt key; it says only which look and colors, and nobody is asked. -->
+    <uses-permission android:name="io.github.secnewt.home.permission.READ_LOOK" />
+
+    <queries>
+        <!-- Newt Home's look setting (see above), and no other app's data. -->
+        <provider android:authorities="io.github.secnewt.home.look" />
     </queries>
 
     <application
