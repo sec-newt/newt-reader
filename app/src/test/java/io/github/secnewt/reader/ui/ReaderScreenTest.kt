@@ -75,7 +75,9 @@ class ReaderScreenTest {
         listen: ListenState = ListenState(),
         actions: ListenActions = ListenActions(),
         onTap: (NodeRef, TapKind) -> Unit = { _, _ -> },
-    ) = ReaderScreen(state, 1.5f, {}, onTap, {}, {}, {}, {}, listen, actions)
+        onClose: () -> Unit = {},
+        onTextScale: (Float) -> Unit = {},
+    ) = ReaderScreen(state, 1.5f, onTextScale, onTap, onClose, {}, {}, {}, listen, actions)
 
     private val playing = ListenState(Playback.PLAYING, current = 1)
 
@@ -185,5 +187,25 @@ class ReaderScreenTest {
             NewtTheme(darkTheme = true) { Screen(listen = ListenState(message = "No text-to-speech engine is ready. Pick one in Speech settings.")) }
         }
         composeRule.onNodeWithText("No text-to-speech engine", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun closeIsAnIconWithAName() {
+        var closed = false
+        composeRule.setContent { NewtTheme(darkTheme = true) { Screen(onClose = { closed = true }) } }
+        composeRule.onNodeWithContentDescription("Close Reader").performClick()
+        assertTrue(closed)
+    }
+
+    @Test fun textSizeOpensFromAa() {
+        var scale: Float? = null
+        composeRule.setContent { NewtTheme(darkTheme = true) { Screen(onTextScale = { scale = it }) } }
+        composeRule.onNodeWithContentDescription("Bigger text").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Text size").performClick()
+        composeRule.onNodeWithContentDescription("Bigger text").performClick()
+        assertTrue(scale!! > 1.5f)
+    }
+
+    @Test fun textSizeOpen() = composeRule.newtScreenshot("reader-text-size", dark = true) {
+        ReaderScreen(sample, 1.5f, {}, { _, _ -> }, {}, {}, {}, {}, textSizeOpen = true)
     }
 }

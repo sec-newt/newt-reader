@@ -1,9 +1,32 @@
 package io.github.secnewt.reader.ui
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Pause
@@ -11,7 +34,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.draw.drawWithContent
@@ -38,8 +60,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,7 +99,6 @@ import io.github.secnewt.reader.speech.Playback
 import io.github.secnewt.reader.speech.ReadAloud
 import io.github.secnewt.ui.NewtFonts
 import io.github.secnewt.ui.NewtTheme
-import io.github.secnewt.ui.neonOutline
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 
@@ -127,6 +148,7 @@ fun ReaderScreen(
     onJumpDone: () -> Unit,
     listen: ListenState = ListenState(),
     listenActions: ListenActions = ListenActions(),
+    textSizeOpen: Boolean = false,
 ) {
     val list = rememberLazyListState()
     val nearEnd by rememberUpdatedState(onNearEnd)
@@ -158,31 +180,44 @@ fun ReaderScreen(
         onDispose { view.keepScreenOn = false }
     }
 
+    // The top bar slides away as you scroll down the page and comes back as soon as you scroll up,
+    // following the finger (no animation). It stays put with TalkBack on, while the text-size panel
+    // is open, and while there's a message or loading bar to see.
+    var sizeOpen by remember { mutableStateOf(textSizeOpen) }
+    val message = state.message ?: listen.message
+    val pinned = rememberTouchExploration() || sizeOpen || state.busy || message != null
+    val pinnedNow by rememberUpdatedState(pinned)
+    var barHeight by remember { mutableIntStateOf(0) }
+    var barOffset by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(pinned) { if (pinned) barOffset = 0f }
+    val slide = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (!pinnedNow) barOffset = (barOffset + available.y).coerceIn(-barHeight.toFloat(), 0f)
+                return Offset.Zero
+            }
+        }
+    }
+    val barShown = barOffset > -barHeight / 2f
+
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            TopBar(state.title, textScale, onTextScale, onClose)
-            if (state.busy) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = "Loading" })
-            }
-            (state.message ?: listen.message)?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
             val keys = remember(state.blocks) { itemKeys(state.blocks) }
             val density = LocalDensity.current
-            // Reader's own text size, on top of the phone's; the top bar above stays normal size.
+            val barHeightDp = with(density) { barHeight.toDp() }
             val playerOpen = listen.playback == Playback.PLAYING || listen.playback == Playback.PAUSED
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Clipped, so the bar slides off the page rather than up behind the status bar.
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().nestedScroll(slide)) {
+                // Reader's own text size, on top of the phone's; the bars stay normal size.
                 CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale)) {
                     LazyColumn(
                         state = list,
                         modifier = Modifier.fillMaxSize().pinchToScale({ currentScale }, onTextScale),
-                        // Room at the bottom so the Listen button never hides the last lines.
-                        contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = if (playerOpen) 20.dp else 96.dp),
+                        // Room at the top for the bar, and at the bottom so Listen never hides the last lines.
+                        contentPadding = PaddingValues(
+                            start = 20.dp, top = barHeightDp + 20.dp, end = 20.dp,
+                            bottom = if (playerOpen) 20.dp else 96.dp,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         // Keys keep the reader's place when a load puts text above it (see Merge.placeNew).
@@ -193,7 +228,31 @@ fun ReaderScreen(
                         item { FooterView(state.footer, onLoadMore) }
                     }
                 }
-                if (!playerOpen && state.blocks.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .onSizeChanged { barHeight = it.height }
+                        .graphicsLayer { translationY = barOffset }
+                        .background(MaterialTheme.colorScheme.background)
+                        // Read first by TalkBack, though it's drawn over the page.
+                        .semantics { isTraversalGroup = true; traversalIndex = -1f },
+                ) {
+                    TopBar(state.title, sizeOpen, { sizeOpen = !sizeOpen }, onClose)
+                    if (sizeOpen) TextSizePanel(textScale, onTextScale)
+                    if (state.busy) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().semantics { contentDescription = "Loading" })
+                    }
+                    message?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+                // Listen steps aside with the bar while you read down the page; back with it, or at the end.
+                val showListen = barShown || pinned || !list.canScrollForward
+                if (!playerOpen && state.blocks.isNotEmpty() && showListen) {
                     ListenButton(
                         starting = listen.playback == Playback.STARTING,
                         onClick = { listenActions.start(list.firstVisibleItemIndex) },
@@ -206,42 +265,81 @@ fun ReaderScreen(
     }
 }
 
+/** True while TalkBack (or another touch-exploration reader) is on. */
 @Composable
-private fun TopBar(title: String, scale: Float, onScale: (Float) -> Unit, onClose: () -> Unit) {
-    val titleText = @Composable { modifier: Modifier ->
+private fun rememberTouchExploration(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var on by remember { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return on
+}
+
+/** ✕ to close, the page's title, and Aa for text size. */
+@Composable
+private fun TopBar(title: String, sizeOpen: Boolean, onSize: () -> Unit, onClose: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        BarAction(onClose, Modifier.semantics { contentDescription = "Close Reader" }) {
+            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(28.dp))
+        }
         Text(
             title.ifBlank { "Newt Reader" },
             style = MaterialTheme.typography.titleLarge.copy(fontFamily = NewtFonts.Display),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = modifier.semantics { heading() },
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
         )
-    }
-    val buttons = @Composable {
-        BarButton("A−", "Smaller text") { onScale(ReaderPrefs.stepped(scale, up = false)) }
-        BarButton("A+", "Bigger text") { onScale(ReaderPrefs.stepped(scale, up = true)) }
-        BarButton("Close", null, onClose)
-    }
-    val padding = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-    // With the phone's text size turned up, the title gets its own line instead of being squeezed to a few letters.
-    if (LocalDensity.current.fontScale >= 1.5f) {
-        Column(padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            titleText(Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { buttons() }
-        }
-    } else {
-        Row(padding, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            titleText(Modifier.weight(1f))
-            buttons()
+        BarAction(
+            onSize,
+            Modifier.semantics {
+                contentDescription = "Text size"
+                stateDescription = if (sizeOpen) "Open" else "Closed"
+            },
+            lit = sizeOpen,
+        ) {
+            Text("Aa", style = MaterialTheme.typography.titleLarge.copy(fontFamily = NewtFonts.Display))
         }
     }
 }
 
+/** A plain 56 dp top-bar action; lit (a soft fill) while what it opens is open. */
 @Composable
-private fun BarButton(label: String, description: String?, onClick: () -> Unit) {
-    val talk = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
-    OutlinedButton(onClick = onClick, border = neonOutline(), modifier = Modifier.heightIn(min = 56.dp).then(talk)) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
+private fun BarAction(onClick: () -> Unit, modifier: Modifier, lit: Boolean = false, content: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .defaultMinSize(minWidth = 56.dp, minHeight = 56.dp)
+            .clip(CircleShape)
+            .background(if (lit) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp),
+    ) { content() }
+}
+
+/** A− · 150% · A+, under the top bar while Aa is open. */
+@Composable
+private fun TextSizePanel(scale: Float, onScale: (Float) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SoftButton({ onScale(ReaderPrefs.stepped(scale, up = false)) }, Modifier.semantics { contentDescription = "Smaller text" }) {
+            Text("A−", style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            "${(scale * 100).roundToInt()}%",
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = NewtFonts.Mono),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        SoftButton({ onScale(ReaderPrefs.stepped(scale, up = true)) }, Modifier.semantics { contentDescription = "Bigger text" }) {
+            Text("A+", style = MaterialTheme.typography.titleMedium)
+        }
     }
 }
 
@@ -264,56 +362,70 @@ private fun Modifier.beingRead(): Modifier {
 
 @Composable
 private fun ListenButton(starting: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = !starting,
-        border = neonOutline(),
-        // Filled, so text scrolling underneath doesn't show through.
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.background),
-        modifier = modifier.heightIn(min = 56.dp),
-    ) {
+    FilledButton(onClick = onClick, enabled = !starting, modifier = modifier) {
         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(28.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(if (starting) "Starting…" else "Listen", style = MaterialTheme.typography.titleMedium)
+        Text(if (starting) "Starting…" else "Listen", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }
 
-/** Back, Pause or Resume, Next, Stop. Two rows when the phone's text is large. */
+/**
+ * Back, Pause or Resume, Next, Stop on one calm strip; only Pause/Resume is filled. Each keeps its
+ * word. Two rows when the phone's text is large.
+ */
 @Composable
 private fun PlayerBar(paused: Boolean, actions: ListenActions) {
     val back = @Composable { m: Modifier -> PlayerButton(Icons.Filled.SkipPrevious, "Back", "Back: read the block before", m, actions.back) }
     val toggle = @Composable { m: Modifier ->
-        if (paused) PlayerButton(Icons.Filled.PlayArrow, "Resume", null, m, actions.resume)
-        else PlayerButton(Icons.Filled.Pause, "Pause", null, m, actions.pause)
+        if (paused) PlayerButton(Icons.Filled.PlayArrow, "Resume", null, m, actions.resume, filled = true)
+        else PlayerButton(Icons.Filled.Pause, "Pause", null, m, actions.pause, filled = true)
     }
     val next = @Composable { m: Modifier -> PlayerButton(Icons.Filled.SkipNext, "Next", "Next: skip to the next block", m, actions.next) }
     val stop = @Composable { m: Modifier -> PlayerButton(Icons.Filled.Stop, "Stop", "Stop: stop reading aloud", m, actions.stop) }
-    val padding = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
     val gap = Arrangement.spacedBy(8.dp)
-    if (LocalDensity.current.fontScale >= 1.5f) {
-        Column(padding, verticalArrangement = gap) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) { back(Modifier.weight(1f)); toggle(Modifier.weight(1f)) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) { next(Modifier.weight(1f)); stop(Modifier.weight(1f)) }
-        }
-    } else {
-        Row(padding, horizontalArrangement = gap) {
-            back(Modifier.weight(1f)); toggle(Modifier.weight(1f)); next(Modifier.weight(1f)); stop(Modifier.weight(1f))
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        val padding = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        if (LocalDensity.current.fontScale >= 1.5f) {
+            Column(padding, verticalArrangement = gap) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) { back(Modifier.weight(1f)); toggle(Modifier.weight(1f)) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) { next(Modifier.weight(1f)); stop(Modifier.weight(1f)) }
+            }
+        } else {
+            Row(padding, horizontalArrangement = gap) {
+                back(Modifier.weight(1f)); toggle(Modifier.weight(1f)); next(Modifier.weight(1f)); stop(Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
-private fun PlayerButton(icon: ImageVector, label: String, description: String?, modifier: Modifier, onClick: () -> Unit) {
+private fun PlayerButton(
+    icon: ImageVector,
+    label: String,
+    description: String?,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    filled: Boolean = false,
+) {
     val talk = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
-    OutlinedButton(
-        onClick = onClick,
-        border = neonOutline(),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-        modifier = modifier.heightIn(min = 64.dp).then(talk),
-    ) {
+    val content = @Composable {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
             Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        }
+    }
+    val padding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+    if (filled) {
+        FilledButton(onClick, modifier.heightIn(min = 64.dp).then(talk), contentPadding = padding) { content() }
+    } else {
+        // Plain: no fill or outline of its own, just the strip behind it. Full text color, not the dimmer default.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = modifier.heightIn(min = 64.dp).then(talk)
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .padding(padding),
+            ) { content() }
         }
     }
 }
@@ -323,7 +435,7 @@ private fun FooterView(footer: Footer, onLoadMore: () -> Unit) {
     when (footer) {
         Footer.NONE -> Spacer(Modifier.height(1.dp))
         Footer.LOADING -> Text("Loading more…", style = readingStyle())
-        Footer.LOAD_MORE -> ReaderButton("Load more", TapKind.FOLLOW, onLoadMore)
+        Footer.LOAD_MORE -> ReaderButton("Load more", TapKind.FOLLOW, onClick = onLoadMore)
         Footer.END -> Text("That's everything this app is showing.", style = readingStyle())
     }
 }
