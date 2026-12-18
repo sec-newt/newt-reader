@@ -99,7 +99,7 @@ fun BlockView(block: Block, onTap: (NodeRef, TapKind) -> Unit) {
                 if (action != null) {
                     ActionChip(c, action) { onTap(c.target, c.kind) }
                 } else {
-                    SoftButton(onClick = { onTap(c.target, c.kind) }, minHeight = 48.dp) {
+                    SoftButton(onClick = { onTap(c.target, c.kind) }) {
                         Text(if (c.kind == TapKind.CLOSE_FIRST) "${c.label} ↗" else c.label, style = MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -149,21 +149,21 @@ private fun ActionChip(c: Control, action: ActionInfo, onClick: () -> Unit) {
     val leaves = c.kind == TapKind.CLOSE_FIRST
     SoftButton(
         onClick = onClick,
-        horizontalArrangement = Arrangement.Start,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
         modifier = Modifier.semantics(mergeDescendants = true) {
             contentDescription = if (leaves) "${c.label}, leaves Reader" else c.label
         },
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
-        words?.let { Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {}) }
-        if (leaves) Text("↗", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp).clearAndSetSemantics {})
+        words?.let { Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics {}) }
+        if (leaves) Text("↗", style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics {})
     }
 }
 
 /** A full-width 56 dp quiet button; ↗ marks one that leaves Reader. */
 @Composable
 fun ReaderButton(label: String, kind: TapKind, icon: ImageVector? = null, onClick: () -> Unit) {
-    SoftButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+    SoftButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start)) {
         if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         if (kind == TapKind.CLOSE_FIRST) {

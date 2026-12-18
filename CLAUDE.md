@@ -30,7 +30,8 @@ the Newt packages (a 401), the GitHub login needs `read:packages`: ask the owner
 - **No internet permission, ever.** New permissions go in `config/allowed-permissions.txt`
   with a plain sentence saying why; the build fails otherwise.
 - **7:1 contrast** for every text color, **no text under 16sp**, buttons at least 56dp
-  and rows at least 48dp tall, words next to icons. Must work at 200% text size and with
+  and rows at least 48dp tall, words next to icons (standard ones like ✕ ← ⚙ ✏ 🗑 + ⋮ ✓ and
+  search may stand alone, with a TalkBack label). Must work at 200% text size and with
   TalkBack, and no two things on a screen read out the same.
 - **Animations stop when Android's animations are off.**
 - **README.md is the user's manual.** Update it when behavior changes, in plain words.

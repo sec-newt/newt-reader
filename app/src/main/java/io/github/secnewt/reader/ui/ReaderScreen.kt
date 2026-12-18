@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -205,7 +206,8 @@ fun ReaderScreen(
             val density = LocalDensity.current
             val barHeightDp = with(density) { barHeight.toDp() }
             val playerOpen = listen.playback == Playback.PLAYING || listen.playback == Playback.PAUSED
-            Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(slide)) {
+            // Clipped, so the bar slides off the page rather than up behind the status bar.
+            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().nestedScroll(slide)) {
                 // Reader's own text size, on top of the phone's; the bars stay normal size.
                 CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale)) {
                     LazyColumn(
