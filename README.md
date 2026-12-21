@@ -10,10 +10,16 @@ follows the [house style](NEWT_STYLE.md).
 ## What it does
 
 - Reads the app you're looking at through Android's accessibility service and shows it
-  reflowed, at its own text size (A− / A+ or pinch). Your phone's font size stays normal.
+  reflowed, at its own text size. Tap **Aa** at the top for A− / A+, or pinch. Your phone's
+  font size stays normal. **✕** at the top left closes Reader.
+- While you read down the page, the top bar and the **Listen** button step out of the way.
+  Scroll up a little and they come back. With TalkBack on they always stay.
+- **Listen** reads the page aloud from the first paragraph on screen. While it reads, a bar
+  at the bottom has Back, Pause (or Resume), Next and Stop.
 - Links and "more / next" buttons work inside Reader. Anything else (Send, Call, Play,
   text fields) closes Reader first, then taps, so nothing happens hidden behind it.
 - Scroll to the end and Reader loads more from the app by itself.
+- The app's own buttons show as soft grey buttons; ↗ marks one that closes Reader first.
 - Open it with the two-finger swipe, the **Read screen** Quick Settings tile, or an
   optional floating button.
 - **Black ICE colors:** follows Newt Home. Type `ice on` at Newt Home's prompt and this app

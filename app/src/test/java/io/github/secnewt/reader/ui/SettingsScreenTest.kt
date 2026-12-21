@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import io.github.secnewt.test.newtScreenshot
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +39,18 @@ class SettingsScreenTest {
     @Test fun speechSettingsButtonOpensThem() {
         var opened = false
         composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { SettingsScreen(true, 1.5f, {}, false, {}, {}, { opened = true }) } }
-        composeRule.onNodeWithText("Speech settings").performScrollTo().performClick()
+        composeRule.onNodeWithText("Voice and speed").performScrollTo().performClick()
         org.junit.Assert.assertTrue(opened)
+    }
+
+    @Test fun theBigTurnOnButtonOnlyShowsWhileOff() {
+        var opened = 0
+        var on by androidx.compose.runtime.mutableStateOf(false)
+        composeRule.setContent { io.github.secnewt.ui.NewtTheme(darkTheme = true) { SettingsScreen(on, 1.5f, {}, false, {}, { opened++ }) } }
+        composeRule.onNodeWithText("Open accessibility settings").performClick()
+        on = true
+        composeRule.onNodeWithText("Open accessibility settings").assertDoesNotExist()
+        composeRule.onNodeWithText("Accessibility settings").performScrollTo().performClick()
+        org.junit.Assert.assertEquals(2, opened)
     }
 }
