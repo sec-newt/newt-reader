@@ -32,9 +32,15 @@ class MainActivity : ComponentActivity() {
                 SettingsScreen(
                     serviceOn = serviceOn,
                     textScale = scale,
-                    onTextScale = { scale = it; prefs.textScale = it },
+                    onTextScale = {
+                        scale = it
+                        prefs.textScale = it
+                    },
                     floatingButton = bubble,
-                    onFloatingButton = { bubble = it; prefs.floatingButton = it },
+                    onFloatingButton = {
+                        bubble = it
+                        prefs.floatingButton = it
+                    },
                     onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                     onOpenSpeechSettings = ::openSpeechSettings,
                 )

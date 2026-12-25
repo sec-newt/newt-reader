@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 class ReaderService : AccessibilityService() {
     private val scope = MainScope()
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
     @Volatile private var listening = false
     private lateinit var prefs: ReaderPrefs
     private lateinit var overlay: OverlayHost
@@ -36,7 +37,10 @@ class ReaderService : AccessibilityService() {
         overlay = OverlayHost(this)
         bubble = FloatingButton(this, ::toggle)
         val port = ServicePort(this, changes) {
-            overlay.withoutFocus { performGlobalAction(GLOBAL_ACTION_BACK); delay(100) }
+            overlay.withoutFocus {
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                delay(100)
+            }
         }
         controller = ReaderController(port, scope, onClosed = { listening = false })
         // The speech engine connects on the first Listen and disconnects when Reader closes.

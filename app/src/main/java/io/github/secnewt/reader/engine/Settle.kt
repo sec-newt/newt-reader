@@ -17,6 +17,9 @@ object Settle {
     @OptIn(ExperimentalCoroutinesApi::class)
     suspend fun await(changes: Flow<Unit>, quietMs: Long = QUIET_MS, maxMs: Long = MAX_MS): Boolean =
         withTimeoutOrNull(maxMs) {
-            changes.onStart { emit(Unit) }.transformLatest { delay(quietMs); emit(Unit) }.first()
+            changes.onStart { emit(Unit) }.transformLatest {
+                delay(quietMs)
+                emit(Unit)
+            }.first()
         } != null
 }

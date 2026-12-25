@@ -11,6 +11,7 @@ package io.github.secnewt.reader.engine
 object Stitcher {
     private const val SHORT = 25
     private const val INLINE_LINK_MAX = 200
+
     /** What sites put between links in a line ("Privacy • Terms · Contact"); nothing to read at a paragraph's ends. */
     private const val SEPARATORS = "•·|"
 
@@ -181,7 +182,13 @@ object Stitcher {
         if (count <= 0) return@mapIndexed b
         val stamp = blocks.subList(0, i).asReversed()
             .takeWhile { prev -> !(prev is Block.ControlRow && prev.controls.any { it.action != null }) }
-            .flatMap { prev -> when (prev) { is Block.Button -> listOf(prev.control); is Block.ControlRow -> prev.controls.asReversed(); else -> emptyList() } }
+            .flatMap { prev ->
+                when (prev) {
+                    is Block.Button -> listOf(prev.control);
+                    is Block.ControlRow -> prev.controls.asReversed();
+                    else -> emptyList()
+                }
+            }
             .firstOrNull { it.kind == TapKind.FOLLOW && Actions.timeStamp.matches(it.label) } ?: return@mapIndexed b
         val label = if (count == 1L) "1 reply" else "$count replies"
         b.copy(controls = listOf(Control(label, stamp.target, TapKind.FOLLOW, ActionInfo(Action.READ_REPLIES, count))) + b.controls)
@@ -198,10 +205,18 @@ object Stitcher {
             if (run.size >= 3) out += Block.ControlRow(run.map { it.control }, run.any { it.onScreen }) else out += run
             run = mutableListOf()
         }
-        for (b in blocks) when {
-            b !is Block.Button -> { flush(); out += b }
-            run.isNotEmpty() && (run.last().control.action != null) != (b.control.action != null) -> { flush(); run += b }
-            else -> run += b
+        for (b in blocks) {
+            when {
+                b !is Block.Button -> {
+                    flush()
+                    out += b
+                }
+                run.isNotEmpty() && (run.last().control.action != null) != (b.control.action != null) -> {
+                    flush()
+                    run += b
+                }
+                else -> run += b
+            }
         }
         flush()
         return out

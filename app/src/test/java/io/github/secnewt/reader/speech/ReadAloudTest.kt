@@ -23,18 +23,28 @@ import org.junit.Test
 /** A pretend speech engine: records what it was asked to say; the test says when each piece finishes. */
 class FakeSpeech(private val ready: SpeechPort.Ready = SpeechPort.Ready.YES, override val maxInput: Int = 4000) : SpeechPort {
     override var listener: SpeechPort.Listener? = null
-    val said = mutableListOf<Pair<String, String>>()  // id to text, in order
+    val said = mutableListOf<Pair<String, String>>() // id to text, in order
     var flushes = 0
     var stops = 0
     var shutdowns = 0
     var started = 0
     private var onReady: ((SpeechPort.Ready) -> Unit)? = null
 
-    override fun start(onReady: (SpeechPort.Ready) -> Unit) { started++; this.onReady = onReady }
+    override fun start(onReady: (SpeechPort.Ready) -> Unit) {
+        started++
+        this.onReady = onReady
+    }
     fun connect() = onReady!!(ready)
-    override fun speak(id: String, text: String, flush: Boolean) { if (flush) flushes++; said += id to text }
-    override fun stop() { stops++ }
-    override fun shutdown() { shutdowns++ }
+    override fun speak(id: String, text: String, flush: Boolean) {
+        if (flush) flushes++
+        said += id to text
+    }
+    override fun stop() {
+        stops++
+    }
+    override fun shutdown() {
+        shutdowns++
+    }
 
     val texts get() = said.map { it.second }
     fun finishLast() = listener!!.onDone(said.last().first)
@@ -52,13 +62,19 @@ class ReadAloudTest {
     private fun TestScope.rig(vararg blocks: Block, speech: FakeSpeech = FakeSpeech(), loadStarts: Boolean = true): Rig {
         val reader = MutableStateFlow(ReaderState(open = true, blocks = blocks.toList()))
         lateinit var r: Rig
-        val player = ReadAloud({ speech }, reader, backgroundScope, wantMore = { r.wantedMore++; loadStarts })
+        val player = ReadAloud({ speech }, reader, backgroundScope, wantMore = {
+            r.wantedMore++
+            loadStarts
+        })
         r = Rig(reader, speech, player)
         runCurrent()
         return r
     }
 
-    private fun Rig.startAndConnect(from: Int = 0) { player.start(from); speech.connect() }
+    private fun Rig.startAndConnect(from: Int = 0) {
+        player.start(from)
+        speech.connect()
+    }
 
     @Test fun readsFromTheGivenBlockSkippingControls() = runTest {
         val r = rig(p("One."), p("Two."), button("Send"), p("Three."))
@@ -128,7 +144,7 @@ class ReadAloudTest {
         r.player.pause()
         assertEquals(Playback.PAUSED, r.player.state.value.playback)
         assertEquals(1, r.speech.stops)
-        r.speech.finish("Second.")  // a late callback from before the pause changes nothing
+        r.speech.finish("Second.") // a late callback from before the pause changes nothing
         r.player.resume()
         assertEquals(listOf("First.", "Second.", "Third.", "Second.", "Third."), r.speech.texts)
         assertEquals(Playback.PLAYING, r.player.state.value.playback)
@@ -144,7 +160,7 @@ class ReadAloudTest {
         r.player.back()
         assertEquals(2, r.player.state.value.current)
         r.player.back()
-        r.player.back()  // already at the first: reads it again
+        r.player.back() // already at the first: reads it again
         assertEquals(0, r.player.state.value.current)
         assertEquals(listOf("A.", "B.", "C.", "B.", "A.", "A."), r.speech.texts)
     }
@@ -266,7 +282,7 @@ class ReadAloudTest {
     @Test fun resumeWhileWaitingForMoreMovesOn() = runTest {
         val r = rig(p("One."))
         r.startAndConnect()
-        r.speech.finishLast()  // end of the page: asked for more
+        r.speech.finishLast() // end of the page: asked for more
         r.player.pause()
         r.reader.update { it.copy(blocks = it.blocks + p("Two.")) }
         runCurrent()

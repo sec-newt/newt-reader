@@ -56,7 +56,11 @@ class OverlayHost(private val service: AccessibilityService) {
     suspend fun withoutFocus(block: suspend () -> Unit) {
         val v = root ?: return block()
         setFocusable(v, false)
-        try { block() } finally { if (root === v) setFocusable(v, true) }
+        try {
+            block()
+        } finally {
+            if (root === v) setFocusable(v, true)
+        }
     }
 
     private fun setFocusable(v: View, focusable: Boolean) {

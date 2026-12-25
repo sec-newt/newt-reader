@@ -80,9 +80,16 @@ class AndroidSpeech(private val context: Context) : SpeechPort {
 
     private inner class Progress : UtteranceProgressListener() {
         override fun onStart(utteranceId: String) = Unit
-        override fun onDone(utteranceId: String) { main.post { listener?.onDone(utteranceId) } }
+        override fun onDone(utteranceId: String) {
+            main.post { listener?.onDone(utteranceId) }
+        }
+
         @Deprecated("Deprecated in Java")
-        override fun onError(utteranceId: String) { main.post { listener?.onError(utteranceId) } }
-        override fun onError(utteranceId: String, errorCode: Int) { main.post { listener?.onError(utteranceId) } }
+        override fun onError(utteranceId: String) {
+            main.post { listener?.onError(utteranceId) }
+        }
+        override fun onError(utteranceId: String, errorCode: Int) {
+            main.post { listener?.onError(utteranceId) }
+        }
     }
 }

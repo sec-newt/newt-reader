@@ -12,14 +12,17 @@ import org.junit.Test
 
 class ReaderStateTest {
     private fun ref(n: Int) = NodeRef(listOf(n), null, null, "x", Bounds(0, 0, 0, 0))
-    private val state = ReaderState(open = true, blocks = listOf(
-        Block.Paragraph(listOf(Span.Plain("See the "), Span.Link("Next page", ref(1))), true),
-        Block.Button(Control("Send", ref(2), TapKind.CLOSE_FIRST), true),
-        Block.ControlRow(listOf(Control("Like", ref(3), TapKind.CLOSE_FIRST)), true),
-        Block.ListItem("A forecast row that is long", ref(4), true),
-        Block.Field("Search", ref(5), false, true),
-        Block.Heading("Causes", true, ref(6)),
-    ))
+    private val state = ReaderState(
+        open = true,
+        blocks = listOf(
+            Block.Paragraph(listOf(Span.Plain("See the "), Span.Link("Next page", ref(1))), true),
+            Block.Button(Control("Send", ref(2), TapKind.CLOSE_FIRST), true),
+            Block.ControlRow(listOf(Control("Like", ref(3), TapKind.CLOSE_FIRST)), true),
+            Block.ListItem("A forecast row that is long", ref(4), true),
+            Block.Field("Search", ref(5), false, true),
+            Block.Heading("Causes", true, ref(6)),
+        ),
+    )
 
     @Test fun findsEveryKindOfTarget() {
         assertEquals(ref(1) to TapKind.FOLLOW, state.findTarget("Next page"))

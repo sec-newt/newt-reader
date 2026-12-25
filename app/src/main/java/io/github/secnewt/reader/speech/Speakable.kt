@@ -25,7 +25,10 @@ object Speakable {
         val out = mutableListOf<String>()
         val line = StringBuilder()
         for (word in sentence.split(spaces)) {
-            if (line.isNotEmpty() && line.length + 1 + word.length > max) { out += line.toString(); line.clear() }
+            if (line.isNotEmpty() && line.length + 1 + word.length > max) {
+                out += line.toString()
+                line.clear()
+            }
             if (word.length > max) {
                 word.chunked(max).forEach { if (line.isEmpty() && it.length == max) out += it else line.append(it) }
                 continue

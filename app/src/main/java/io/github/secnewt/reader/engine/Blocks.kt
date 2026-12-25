@@ -18,6 +18,7 @@ sealed interface Block {
     /** True if it was on the app's screen when read; Reader opens at the first such block. */
     val onScreen: Boolean
     val text: String
+
     /** Same type and text = the same block; used to skip repeats when loading more. */
     val key: String get() = "${this::class.simpleName}:$text"
 
