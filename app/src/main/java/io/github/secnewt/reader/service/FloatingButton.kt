@@ -74,7 +74,12 @@ private fun Bubble(onTap: () -> Unit, onDrag: (Float, Float) -> Unit) {
         border = neonOutline(2.dp),
         modifier = Modifier
             .size(64.dp)
-            .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); onDrag(drag.x, drag.y) } }
+            .pointerInput(Unit) {
+                detectDragGestures { change, drag ->
+                    change.consume()
+                    onDrag(drag.x, drag.y)
+                }
+            }
             .clickable(onClickLabel = "Read this screen", onClick = onTap)
             .semantics { contentDescription = "Newt Reader" },
     ) {

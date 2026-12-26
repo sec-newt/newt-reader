@@ -47,20 +47,26 @@ class ReaderScreenTest {
         title = "Visual impairment - Wikipedia",
         blocks = listOf(
             Block.Heading("Visual impairment", true),
-            Block.Paragraph(listOf(
-                Span.Plain("Visual or vision impairment is the partial or total inability of "),
-                Span.Link("visual perception", ref),
-                Span.Plain(". Without treatment it can make everyday tasks hard."),
-            ), true),
+            Block.Paragraph(
+                listOf(
+                    Span.Plain("Visual or vision impairment is the partial or total inability of "),
+                    Span.Link("visual perception", ref),
+                    Span.Plain(". Without treatment it can make everyday tasks hard."),
+                ),
+                true,
+            ),
             Block.ControlRow(listOf(Control("Article", ref, TapKind.FOLLOW), Control("Talk", ref, TapKind.FOLLOW), Control("Edit", ref, TapKind.CLOSE_FIRST)), true),
-            Block.ControlRow(listOf(
-                Control("58 replies", ref, TapKind.FOLLOW, ActionInfo(Action.READ_REPLIES, 58)),
-                Control("58 Replies. Reply", ref, TapKind.CLOSE_FIRST, ActionInfo(Action.REPLY, 58)),
-                Control("179 reposts. Repost", ref, TapKind.CLOSE_FIRST, ActionInfo(Action.REPOST, 179)),
-                Control("4473 Likes. Liked", ref, TapKind.FOLLOW, ActionInfo(Action.LIKE, 4473, on = true)),
-                Control("Bookmark", ref, TapKind.FOLLOW, ActionInfo(Action.BOOKMARK)),
-                Control("Share post", ref, TapKind.CLOSE_FIRST, ActionInfo(Action.SHARE)),
-            ), true),
+            Block.ControlRow(
+                listOf(
+                    Control("58 replies", ref, TapKind.FOLLOW, ActionInfo(Action.READ_REPLIES, 58)),
+                    Control("58 Replies. Reply", ref, TapKind.CLOSE_FIRST, ActionInfo(Action.REPLY, 58)),
+                    Control("179 reposts. Repost", ref, TapKind.CLOSE_FIRST, ActionInfo(Action.REPOST, 179)),
+                    Control("4473 Likes. Liked", ref, TapKind.FOLLOW, ActionInfo(Action.LIKE, 4473, on = true)),
+                    Control("Bookmark", ref, TapKind.FOLLOW, ActionInfo(Action.BOOKMARK)),
+                    Control("Share post", ref, TapKind.CLOSE_FIRST, ActionInfo(Action.SHARE)),
+                ),
+                true,
+            ),
             Block.ListItem("Today: sunny. High 81. Low 58.", ref, true),
             Block.Button(Control("Send", ref, TapKind.CLOSE_FIRST), true),
             Block.Field("Search", ref, false, true),
@@ -153,8 +159,10 @@ class ReaderScreenTest {
                 Screen(
                     listen = playing,
                     actions = ListenActions(
-                        pause = { pressed += "pause" }, next = { pressed += "next" },
-                        back = { pressed += "back" }, stop = { pressed += "stop" },
+                        pause = { pressed += "pause" },
+                        next = { pressed += "next" },
+                        back = { pressed += "back" },
+                        stop = { pressed += "stop" },
                     ),
                 )
             }

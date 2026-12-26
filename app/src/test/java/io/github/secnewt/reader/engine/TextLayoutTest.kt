@@ -21,8 +21,14 @@ class TextLayoutTest {
 
         /** Two runs on one row with blank space between them (table columns). */
         fun row(a: String, b: String, bAt: Int) = apply {
-            a.forEachIndexed { i, c -> text.append(c); boxes += Bounds(i * 20, y, i * 20 + 20, y + 40) }
-            b.forEachIndexed { i, c -> text.append(c); boxes += Bounds(bAt + i * 20, y, bAt + i * 20 + 20, y + 40) }
+            a.forEachIndexed { i, c ->
+                text.append(c)
+                boxes += Bounds(i * 20, y, i * 20 + 20, y + 40)
+            }
+            b.forEachIndexed { i, c ->
+                text.append(c)
+                boxes += Bounds(bAt + i * 20, y, bAt + i * 20 + 20, y + 40)
+            }
             y += 48
         }
 

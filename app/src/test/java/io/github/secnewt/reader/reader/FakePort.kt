@@ -14,14 +14,32 @@ class FakePort(vararg screens: Screen?) : ScreenPort {
     var backs = 0
 
     override suspend fun read(): Screen? = if (queue.size > 1) queue.removeFirst() else queue.firstOrNull()
-    override suspend fun tap(target: NodeRef): Boolean { taps += target; return tapWorks }
-    override suspend fun scrollForward(): Boolean { scrolls++; return scrollWorks }
-    override suspend fun back() { backs++ }
+    override suspend fun tap(target: NodeRef): Boolean {
+        taps += target
+        return tapWorks
+    }
+    override suspend fun scrollForward(): Boolean {
+        scrolls++
+        return scrollWorks
+    }
+    override suspend fun back() {
+        backs++
+    }
 }
 
 /** A non-web screen: each line is a paragraph, "[Label]" is a button. Lines before [firstOnScreen] are off-screen. */
 fun page(title: String, vararg lines: String, firstOnScreen: Int = 0): Screen =
-    Screen("app", title, ScreenNode("root", children = lines.mapIndexed { i, t ->
-        if (t.startsWith("[")) ScreenNode("android.widget.Button", text = t.trim('[', ']'), clickable = true, visible = i >= firstOnScreen)
-        else ScreenNode("android.widget.TextView", text = t, visible = i >= firstOnScreen)
-    }).withPaths())
+    Screen(
+        "app",
+        title,
+        ScreenNode(
+            "root",
+            children = lines.mapIndexed { i, t ->
+                if (t.startsWith("[")) {
+                    ScreenNode("android.widget.Button", text = t.trim('[', ']'), clickable = true, visible = i >= firstOnScreen)
+                } else {
+                    ScreenNode("android.widget.TextView", text = t, visible = i >= firstOnScreen)
+                }
+            },
+        ).withPaths(),
+    )

@@ -22,13 +22,18 @@ object AndroidSnapshot {
             val r = Rect().also(n::getBoundsInScreen)
             val cls = n.className?.toString().orEmpty()
             val web = inWeb || cls.endsWith("WebView")
-            val kids = if (count > MAX_NODES) emptyList()
-            else (0 until n.childCount).mapNotNull { i -> n.getChild(i)?.let { copy(it, path + i, web) } }
+            val kids = if (count > MAX_NODES) {
+                emptyList()
+            } else {
+                (0 until n.childCount).mapNotNull { i -> n.getChild(i)?.let { copy(it, path + i, web) } }
+            }
             val text = n.text?.toString()
             val paragraphs = if (web && kids.isEmpty() && text != null && text.length >= LAYOUT_MIN_CHARS && layouts < MAX_LAYOUTS) {
                 layouts++
                 layOut(n, text)
-            } else null
+            } else {
+                null
+            }
             return ScreenNode(
                 cls = cls,
                 text = text,

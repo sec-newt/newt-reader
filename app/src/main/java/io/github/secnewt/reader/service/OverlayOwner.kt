@@ -11,7 +11,9 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /** Compose needs a lifecycle; a service window doesn't have one, so each overlay gets its own. Use once. */
-class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
+class OverlayOwner :
+    LifecycleOwner,
+    SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
     override val lifecycle: Lifecycle get() = registry

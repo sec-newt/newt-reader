@@ -1,64 +1,37 @@
 package io.github.secnewt.reader.ui
 
-import androidx.compose.foundation.gestures.awaitEachGesture
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import kotlin.math.roundToInt
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -66,24 +39,50 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -101,6 +100,7 @@ import io.github.secnewt.ui.NewtFonts
 import io.github.secnewt.ui.NewtTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlin.math.roundToInt
 
 /** Connects the overlay to the controller and the saved text size. */
 @Composable
@@ -112,7 +112,10 @@ fun ReaderRoute(controller: ReaderController, prefs: ReaderPrefs, readAloud: Rea
         ReaderScreen(
             state = state,
             textScale = scale,
-            onTextScale = { scale = it; prefs.textScale = it },
+            onTextScale = {
+                scale = it
+                prefs.textScale = it
+            },
             onTap = controller::tap,
             onClose = controller::close,
             onNearEnd = { controller.nearEnd() },
@@ -155,7 +158,10 @@ fun ReaderScreen(
     val currentScale by rememberUpdatedState(textScale)
 
     LaunchedEffect(state.jumpTo) {
-        state.jumpTo?.let { list.scrollToItem(it); onJumpDone() }
+        state.jumpTo?.let {
+            list.scrollToItem(it)
+            onJumpDone()
+        }
     }
     // "Near the end" = the last three items are on screen.
     LaunchedEffect(list) {
@@ -215,7 +221,9 @@ fun ReaderScreen(
                         modifier = Modifier.fillMaxSize().pinchToScale({ currentScale }, onTextScale),
                         // Room at the top for the bar, and at the bottom so Listen never hides the last lines.
                         contentPadding = PaddingValues(
-                            start = 20.dp, top = barHeightDp + 20.dp, end = 20.dp,
+                            start = 20.dp,
+                            top = barHeightDp + 20.dp,
+                            end = 20.dp,
                             bottom = if (playerOpen) 20.dp else 96.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -234,7 +242,10 @@ fun ReaderScreen(
                         .graphicsLayer { translationY = barOffset }
                         .background(MaterialTheme.colorScheme.background)
                         // Read first by TalkBack, though it's drawn over the page.
-                        .semantics { isTraversalGroup = true; traversalIndex = -1f },
+                        .semantics {
+                            isTraversalGroup = true
+                            traversalIndex = -1f
+                        },
                 ) {
                     TopBar(state.title, sizeOpen, { sizeOpen = !sizeOpen }, onClose)
                     if (sizeOpen) TextSizePanel(textScale, onTextScale)
@@ -376,8 +387,11 @@ private fun ListenButton(starting: Boolean, onClick: () -> Unit, modifier: Modif
 private fun PlayerBar(paused: Boolean, actions: ListenActions) {
     val back = @Composable { m: Modifier -> PlayerButton(Icons.Filled.SkipPrevious, "Back", "Back: read the block before", m, actions.back) }
     val toggle = @Composable { m: Modifier ->
-        if (paused) PlayerButton(Icons.Filled.PlayArrow, "Resume", null, m, actions.resume, filled = true)
-        else PlayerButton(Icons.Filled.Pause, "Pause", null, m, actions.pause, filled = true)
+        if (paused) {
+            PlayerButton(Icons.Filled.PlayArrow, "Resume", null, m, actions.resume, filled = true)
+        } else {
+            PlayerButton(Icons.Filled.Pause, "Pause", null, m, actions.pause, filled = true)
+        }
     }
     val next = @Composable { m: Modifier -> PlayerButton(Icons.Filled.SkipNext, "Next", "Next: skip to the next block", m, actions.next) }
     val stop = @Composable { m: Modifier -> PlayerButton(Icons.Filled.Stop, "Stop", "Stop: stop reading aloud", m, actions.stop) }
@@ -386,12 +400,21 @@ private fun PlayerBar(paused: Boolean, actions: ListenActions) {
         val padding = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
         if (LocalDensity.current.fontScale >= 1.5f) {
             Column(padding, verticalArrangement = gap) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) { back(Modifier.weight(1f)); toggle(Modifier.weight(1f)) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) { next(Modifier.weight(1f)); stop(Modifier.weight(1f)) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
+                    back(Modifier.weight(1f))
+                    toggle(Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = gap) {
+                    next(Modifier.weight(1f))
+                    stop(Modifier.weight(1f))
+                }
             }
         } else {
             Row(padding, horizontalArrangement = gap) {
-                back(Modifier.weight(1f)); toggle(Modifier.weight(1f)); next(Modifier.weight(1f)); stop(Modifier.weight(1f))
+                back(Modifier.weight(1f))
+                toggle(Modifier.weight(1f))
+                next(Modifier.weight(1f))
+                stop(Modifier.weight(1f))
             }
         }
     }
@@ -461,5 +484,8 @@ private fun Modifier.pinchToScale(current: () -> Float, onScale: (Float) -> Unit
 /** A key per block, unique even when a block repeats ("Share" under every post): its key and how many came before. */
 internal fun itemKeys(blocks: List<Block>): List<String> {
     val counts = HashMap<String, Int>()
-    return blocks.map { b -> val n = counts.merge(b.key, 1, Int::plus)!!; "${b.key}#$n" }
+    return blocks.map { b ->
+        val n = counts.merge(b.key, 1, Int::plus)!!
+        "${b.key}#$n"
+    }
 }

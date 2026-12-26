@@ -62,11 +62,11 @@ class ReadAloud(
             return
         }
         silence()
-        block = blocks[index]  // tracked while the engine connects, so text loading above it can't shift it
+        block = blocks[index] // tracked while the engine connects, so text loading above it can't shift it
         _state.value = ListenState(Playback.STARTING, current = index)
         val e = engine
         if (e != null && ready) return play(index)
-        if (e != null) return  // still connecting; play when it's ready
+        if (e != null) return // still connecting; play when it's ready
         newEngine().also { engine = it }.apply {
             listener = Callbacks()
             start { ok -> onConnected(this, ok) }
@@ -112,7 +112,7 @@ class ReadAloud(
     }
 
     private fun onConnected(e: SpeechPort, result: SpeechPort.Ready) {
-        if (e !== engine) return  // shut down while connecting
+        if (e !== engine) return // shut down while connecting
         if (result != SpeechPort.Ready.YES) {
             shutdown()
             _state.value = ListenState(
@@ -174,7 +174,9 @@ class ReadAloud(
         Speakable.next(blocks, current + 1)?.let { return play(it) }
         when (reader.value.footer) {
             Footer.LOADING -> waitingForMore = true
-            Footer.NONE -> if (askedForMore) finish() else {
+            Footer.NONE -> if (askedForMore) {
+                finish()
+            } else {
                 askedForMore = true
                 waitingForMore = true
                 if (!wantMore()) finish()
@@ -188,8 +190,11 @@ class ReadAloud(
         val current = _state.value.current ?: return
         val b = block ?: return
         // Find the block being read in the new list: same place, or the nearest equal block (text loaded above it).
-        val index = if (s.blocks.getOrNull(current) == b) current
-        else s.blocks.indices.filter { s.blocks[it] == b }.minByOrNull { kotlin.math.abs(it - current) }
+        val index = if (s.blocks.getOrNull(current) == b) {
+            current
+        } else {
+            s.blocks.indices.filter { s.blocks[it] == b }.minByOrNull { kotlin.math.abs(it - current) }
+        }
         if (index == null) return reset()
         if (index != current) _state.value = _state.value.copy(current = index)
         if (waitingForMore) {

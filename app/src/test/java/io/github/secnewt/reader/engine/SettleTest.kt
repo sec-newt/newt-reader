@@ -18,14 +18,24 @@ class SettleTest {
 
     @Test fun waitsForChangesToStop() = runTest {
         val changes = MutableSharedFlow<Unit>()
-        backgroundScope.launch { repeat(10) { delay(100); changes.emit(Unit) } }  // last change at 1000 ms
+        backgroundScope.launch {
+            repeat(10) {
+                delay(100)
+                changes.emit(Unit)
+            }
+        } // last change at 1000 ms
         assertTrue(Settle.await(changes))
         assertEquals(1300, currentTime)
     }
 
     @Test fun givesUpAt3s() = runTest {
         val changes = MutableSharedFlow<Unit>()
-        backgroundScope.launch { while (true) { delay(100); changes.emit(Unit) } }
+        backgroundScope.launch {
+            while (true) {
+                delay(100)
+                changes.emit(Unit)
+            }
+        }
         assertFalse(Settle.await(changes))
         assertEquals(3000, currentTime)
     }

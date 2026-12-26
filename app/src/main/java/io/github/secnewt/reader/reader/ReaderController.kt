@@ -53,7 +53,7 @@ class ReaderController(
         if (kind == TapKind.CLOSE_FIRST) {
             close()
             scope.launch {
-                delay(CLOSE_BEFORE_TAP_MS)  // let the overlay go so the app gets focus (keyboard, playback)
+                delay(CLOSE_BEFORE_TAP_MS) // let the overlay go so the app gets focus (keyboard, playback)
                 port.tap(target)
             }
             return
